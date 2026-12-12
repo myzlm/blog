@@ -1104,3 +1104,69 @@ body::before {
         display: none;
     }
 }
+
+/* ===== 标签筛选条（脚本动态渲染，原先缺样式，几个标签会挤成一串文字） ===== */
+.tag-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.tag-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.28rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(20, 18, 28, 0.7);
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: color var(--transition-smooth), border-color var(--transition-smooth), background var(--transition-smooth), box-shadow var(--transition-smooth);
+}
+
+.tag-chip:hover {
+    color: var(--gold-bright);
+    border-color: var(--border-glow);
+    box-shadow: 0 0 10px rgba(250, 219, 95, 0.25);
+}
+
+.tag-chip.active {
+    background: rgba(250, 219, 95, 0.18);
+    border-color: var(--gold);
+    color: var(--gold-bright);
+    font-weight: bold;
+    box-shadow: 0 0 12px rgba(250, 219, 95, 0.28);
+}
+
+/* 详情页标签：与卡片上的标签统一成胶囊样式 */
+.detail-tag {
+    display: inline-block;
+    padding: 0.12rem 0.6rem;
+    border-radius: 14px;
+    border: 1px solid rgba(250, 219, 95, 0.4);
+    background: rgba(250, 219, 95, 0.15);
+    color: var(--gold);
+    font-size: 0.75rem;
+    line-height: 1.5;
+}
+
+/* ===== 诗句浮层不压住正文 ===== */
+@media (max-width: 900px) {
+    .poem-float {
+        font-size: 1rem;
+        letter-spacing: 2px;
+        bottom: 12px;
+        left: 12px;
+        opacity: 0.55;
+    }
+}
+
+main,
+.main-container {
+    padding-bottom: 4.5rem;
+}
