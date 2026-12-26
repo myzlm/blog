@@ -21,7 +21,15 @@
     });
   }
 
-  // ========== marked 渲染器（全部转义） ==========
+  // ========== marked 渲染器 + 扩展语法（对齐 md 编辑器） ==========
+  var footnoteMap = {};
+  var CALLOUTS = {
+    NOTE: { icon: 'ℹ️', cls: 'note' },
+    TIP: { icon: '💡', cls: 'tip' },
+    IMPORTANT: { icon: '❗', cls: 'important' },
+    WARNING: { icon: '⚠️', cls: 'warning' },
+    CAUTION: { icon: '🚫', cls: 'caution' }
+  };
   if (typeof marked !== 'undefined') {
     var renderer = new marked.Renderer();
     renderer.code = function(token, lang) {
@@ -44,7 +52,106 @@
         return '<pre><code>' + escaped + '</code></pre>';
       }
     };
-    marked.use({ renderer: renderer });
+    // GitHub 风格提示块：> [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION]
+    renderer.blockquote = function(quote) {
+      var m = /^\s*<p>\s*\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\]\s*([\s\S]*?)<\/p>/.exec(quote);
+      if (m) {
+        var meta = CALLOUTS[m[1]];
+        return '<div class="callout callout-' + meta.cls + '"><div class="callout-title">' + meta.icon + ' ' + m[1] + '</div><div class="callout-body">' + m[2] + '</div></div>';
+      }
+      return '<blockquote>\n' + quote + '\n</blockquote>\n';
+    };
+    marked.use({
+      renderer: renderer,
+      extensions: [
+        {
+          name: 'mark', level: 'inline',
+          start(src) { const i = src.indexOf('=='); return i === -1 ? undefined : i; },
+          tokenizer(src) {
+            // 排除数学公式中的 ==（如 $a==b$）
+            const m = /^==(?![=\s])([^$\n]+?)(?<!=)==/.exec(src);
+            if (m) return { type: 'mark', raw: m[0], text: m[1] };
+          },
+          renderer(t) { return '<mark>' + escapeHtml(t.text) + '</mark>'; }
+        },
+        {
+          name: 'sup', level: 'inline',
+          start(src) { const i = src.indexOf('^'); return i === -1 ? undefined : i; },
+          tokenizer(src) {
+            // 排除 KaTeX 上标（如 mc^2），内容中禁止 $ 且长度受限
+            const m = /^\^(?![\s^])([^$\s^]{1,30}?)\^/.exec(src);
+            if (m) return { type: 'sup', raw: m[0], text: m[1] };
+          },
+          renderer(t) { return '<sup>' + escapeHtml(t.text) + '</sup>'; }
+        },
+        {
+          name: 'sub', level: 'inline',
+          start(src) { const i = src.indexOf('~'); return i === -1 ? undefined : i; },
+          tokenizer(src) {
+            // 排除数学公式与删除线 ~~
+            const m = /^~(?![~\s])([^$\s~]{1,30}?)~/.exec(src);
+            if (m) return { type: 'sub', raw: m[0], text: m[1] };
+          },
+          renderer(t) { return '<sub>' + escapeHtml(t.text) + '</sub>'; }
+        },
+        {
+          name: 'footnoteRef', level: 'inline',
+          start(src) { const i = src.indexOf('[^'); return i === -1 ? undefined : i; },
+          tokenizer(src) {
+            const m = /^\[\^([^\]\s]+)\]/.exec(src);
+            if (m) return { type: 'footnoteRef', raw: m[0], label: m[1] };
+          },
+          renderer(t) {
+            const n = footnoteMap[t.label];
+            if (!n) return escapeHtml(t.raw);
+            return '<sup class="footnote-ref"><a href="#fn-' + n + '">' + n + '</a></sup>';
+          }
+        }
+      ]
+    });
+  }
+
+  // [TOC] 目录预处理（跳过代码块提取标题）
+  function processTOC(text) {
+    if (!/\[(?:TOC|toc)\]|\[\[toc\]\]/.test(text)) return text;
+    const lines = text.split('\n');
+    let inFence = false;
+    const headings = [];
+    for (const line of lines) {
+      if (/^\s*(```|~~~)/.test(line)) { inFence = !inFence; continue; }
+      if (inFence) continue;
+      const m = /^(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
+      if (m) headings.push({ level: m[1].length, text: m[2].replace(/[*_`~]/g, '') });
+    }
+    if (!headings.length) return text;
+    let out = '';
+    let stack = [];
+    headings.forEach(h => {
+      while (stack.length && stack[stack.length - 1] > h.level) { out += '</li></ul>'; stack.pop(); }
+      if (stack.length && stack[stack.length - 1] === h.level) out += '</li>';
+      if (!stack.length || stack[stack.length - 1] < h.level) { out += '<ul>'; stack.push(h.level); }
+      out += '<li>' + escapeHtml(h.text);
+    });
+    while (stack.length) { out += '</li></ul>'; stack.pop(); }
+    const tocHtml = '<div class="md-toc"><div class="md-toc-title">📑 目录</div>' + out + '</div>';
+    return text.replace(/\[TOC\]|\[\[toc\]\]/i, tocHtml);
+  }
+
+  // 脚注定义收集预处理：[^1]: 定义 → 文末脚注区
+  function processFootnotes(text) {
+    const defRe = /^\[\^([^\]\s]+)\]:\s*(.+)$/gm;
+    const defs = {};
+    let m;
+    while ((m = defRe.exec(text)) !== null) defs[m[1]] = m[2];
+    const labels = Object.keys(defs);
+    if (!labels.length) { footnoteMap = {}; return text; }
+    footnoteMap = {};
+    labels.forEach((label, i) => { footnoteMap[label] = i + 1; });
+    const body = text.replace(/^\[\^([^\]\s]+)\]:\s*(.+)$/gm, '');
+    const items = labels.map(label =>
+      '<li id="fn-' + footnoteMap[label] + '">' + (typeof marked !== 'undefined' ? marked.parseInline(defs[label]) : escapeHtml(defs[label])) + '</li>'
+    ).join('');
+    return body + '\n\n<div class="footnotes"><div class="md-toc-title">📜 脚注</div><ol>' + items + '</ol></div>\n';
   }
 
   // ========== 工具 ==========
@@ -815,7 +922,8 @@
     var contentHtml = '';
     if (!isBamboo) {
       try {
-        var parsed = (typeof marked !== 'undefined') ? marked.parse(raw) : escapeHtml(raw).replace(/\n/g,'<br>');
+        var md = (typeof marked !== 'undefined') ? processFootnotes(processTOC(raw)) : raw;
+        var parsed = (typeof marked !== 'undefined') ? marked.parse(md) : escapeHtml(raw).replace(/\n/g,'<br>');
         // DOMPurify 清理
         contentHtml = (typeof DOMPurify !== 'undefined')
           ? DOMPurify.sanitize(parsed, { USE_PROFILES: { html: true } })
@@ -872,7 +980,12 @@
     try {
       if (typeof renderMathInElement === 'function') {
         renderMathInElement(container, {
-          delimiters: [{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],
+          delimiters: [
+            {left:'$$',right:'$$',display:true},
+            {left:'$',right:'$',display:false},
+            {left:'\\(',right:'\\)',display:false},
+            {left:'\\[',right:'\\]',display:true}
+          ],
           throwOnError: false
         });
       }
@@ -1157,7 +1270,7 @@
     var canvas = document.getElementById('rippleCanvas'), ctx = canvas.getContext('2d'), w, h, ripples = [], bursts = [];
     function resize() { w = window.innerWidth; h = window.innerHeight; canvas.width = w; canvas.height = h; }
     window.addEventListener('resize', resize); resize();
-    var burstColors = ['#fadb5f', '#ff6b6b', '#7df9ff', '#c08eff'];
+    var burstColors = ['#f2cd72', '#e85c50', '#5fc9bb', '#c08eff'];
     document.addEventListener('click', function(e) {
       var rippleColors = ['rgba(250,219,95,0.8)', 'rgba(255,107,107,0.7)', 'rgba(125,249,255,0.6)', 'rgba(200,180,140,0.7)'];
       ripples.push({

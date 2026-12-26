@@ -1,18 +1,18 @@
 :root {
-    --bg-deep: #12121f;
-    --bg-card: rgba(30, 30, 50, 0.85);
-    --gold: #fadb5f;
-    --gold-bright: #fff3b0;
-    --gold-glow: rgba(250, 219, 95, 0.7);
-    --vermillion: #ff6b6b;
-    --vermillion-glow: rgba(255, 107, 107, 0.7);
-    --cyan-neon: #7df9ff;
-    --cyan-glow: rgba(125, 249, 255, 0.7);
-    --text-primary: #faf5e6;
-    --text-secondary: #e6dbbd;
-    --text-muted: #b8a88a;
-    --border-subtle: rgba(250, 219, 95, 0.35);
-    --border-glow: rgba(250, 219, 95, 0.7);
+    --bg-deep: #161220;
+    --bg-card: rgba(32, 28, 44, 0.86);
+    --gold: #f2cd72;
+    --gold-bright: #ffeaa8;
+    --gold-glow: rgba(242, 205, 114, 0.6);
+    --vermillion: #e85c50;
+    --vermillion-glow: rgba(232, 92, 80, 0.65);
+    --cyan-neon: #5fc9bb;
+    --cyan-glow: rgba(95, 201, 187, 0.55);
+    --text-primary: #f5efe0;
+    --text-secondary: #e2d7bd;
+    --text-muted: #b3a587;
+    --border-subtle: rgba(242, 205, 114, 0.28);
+    --border-glow: rgba(242, 205, 114, 0.65);
     --font-calligraphy: 'ZCOOL QingKe HuangYou', 'Ma Shan Zheng', 'STXingkai', '华文行楷', 'KaiTi', '楷体', serif;
     --font-body: 'Noto Serif SC', 'STSong', '宋体', 'KaiTi', serif;
     --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
@@ -30,7 +30,7 @@
     --gold: #c8a96e;
     --gold-bright: #e8d5a3;
     --vermillion: #c5533b;
-    --cyan-neon: #5ce6ff;
+    --cyan-neon: #58c0b4;
     --text-primary: #f0e6d2;
     --text-secondary: #c8b898;
     --text-muted: #9b8a70;
@@ -39,12 +39,12 @@
 
 /* 玉玺皮肤 */
 .skin-jade {
-    --bg-deep: #1a2a1a;
-    --bg-card: rgba(20, 40, 20, 0.88);
+    --bg-deep: #1a241a;
+    --bg-card: rgba(22, 38, 22, 0.88);
     --gold: #e0c080;
     --gold-bright: #ffe9b0;
     --vermillion: #d94a4a;
-    --cyan-neon: #6ee6ff;
+    --cyan-neon: #56b8ac;
     --text-primary: #e8f0e0;
     --text-secondary: #c0d0b8;
     --text-muted: #90a080;
@@ -479,18 +479,127 @@ body::before {
     padding-left: 0.8rem;
 }
 
-.detail-content pre,
-.detail-content table {
+/* 表格：真正可见的边框与底色（此前只有 display:block，看起来像没渲染） */
+.detail-content pre {
     display: block;
     overflow-x: auto;
     max-width: 100%;
-}
-
-.detail-content pre {
     background: rgba(0, 0, 0, 0.6);
     border-radius: var(--radius-md);
     padding: 1rem;
 }
+
+.detail-content table {
+    display: block;
+    overflow-x: auto;
+    max-width: 100%;
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1.2em 0;
+    font-size: 0.92em;
+}
+
+.detail-content th,
+.detail-content td {
+    border: 1px solid rgba(242, 205, 114, 0.22);
+    padding: 0.55em 0.95em;
+    text-align: left;
+    color: var(--text-secondary);
+}
+
+.detail-content th {
+    background: rgba(242, 205, 114, 0.12);
+    color: var(--gold-bright);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.detail-content tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.detail-content tbody tr:hover {
+    background: rgba(242, 205, 114, 0.06);
+}
+
+/* ===== 扩展 Markdown 样式（对齐 md 编辑器） ===== */
+.detail-content mark {
+    background: rgba(242, 205, 114, 0.4);
+    color: inherit;
+    padding: 0.1em 0.3em;
+    border-radius: 4px;
+}
+
+.detail-content sup.footnote-ref a {
+    color: var(--vermillion);
+    text-decoration: none;
+    font-size: 0.75em;
+    padding: 0 2px;
+}
+
+.detail-content .footnotes {
+    margin-top: 2em;
+    padding-top: 1em;
+    border-top: 1px dashed var(--border-subtle);
+    font-size: 0.9em;
+    color: var(--text-secondary);
+}
+
+.detail-content .footnotes li {
+    margin: 0.4em 0;
+}
+
+.detail-content .md-toc {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 14px 22px;
+    margin: 1.2em 0;
+}
+
+.detail-content .md-toc-title {
+    font-family: var(--font-calligraphy);
+    color: var(--gold);
+    margin-bottom: 0.5em;
+}
+
+.detail-content .md-toc ul {
+    list-style: none;
+    padding-left: 1.2em;
+    margin: 0;
+}
+
+.detail-content .md-toc > ul {
+    padding-left: 0.2em;
+}
+
+.detail-content .callout {
+    margin: 1em 0;
+    padding: 0.8em 1.2em;
+    border-radius: 0 10px 10px 0;
+    border-left: 4px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.detail-content .callout .callout-title {
+    font-weight: 700;
+    margin-bottom: 0.3em;
+}
+
+.detail-content .callout .callout-body p {
+    margin: 0.4em 0;
+}
+
+.detail-content .callout-note { border-left-color: #5a8fd9; background: rgba(90, 143, 217, 0.1); }
+.detail-content .callout-note .callout-title { color: #7ea9e5; }
+.detail-content .callout-tip { border-left-color: #4fae7d; background: rgba(79, 174, 125, 0.1); }
+.detail-content .callout-tip .callout-title { color: #6fc79a; }
+.detail-content .callout-important { border-left-color: #9b6bd9; background: rgba(155, 107, 217, 0.1); }
+.detail-content .callout-important .callout-title { color: #b48ae5; }
+.detail-content .callout-warning { border-left-color: #d9a02b; background: rgba(217, 160, 43, 0.1); }
+.detail-content .callout-warning .callout-title { color: #e5b95c; }
+.detail-content .callout-caution { border-left-color: #c9503b; background: rgba(201, 80, 59, 0.12); }
+.detail-content .callout-caution .callout-title { color: #e57a63; }
 
 .detail-actions {
     display: flex;
